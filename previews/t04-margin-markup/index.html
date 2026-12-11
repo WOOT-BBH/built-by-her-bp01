@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Margin and markup calculator | Built By Her</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#173b38;font:1rem/1.45 system-ui,sans-serif}main{max-width:39rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header{border-bottom:2px solid #13796b;padding-bottom:.6rem;font-weight:700}h1{font-size:clamp(1.8rem,6vw,2.65rem);line-height:1.07;letter-spacing:-.045em;margin:1.1rem 0 .55rem}p{margin:.5rem 0 1rem}.fields,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}label,strong{display:block}label{font-weight:650}input{font:inherit;width:100%;padding:.65rem;border:1px solid #69817d;border-radius:.5rem;margin-top:.3rem;background:white;color:inherit}input[aria-invalid=true]{border-color:#993b22}.result{background:#174e48;color:white;border-radius:.9rem;padding:1rem;margin:1rem 0}.amount{font-size:2.25rem}.metrics{border-top:1px solid #92b4ac;padding-top:.65rem;margin-top:.5rem}.metrics strong{font-size:1.5rem}small{display:block}details{margin-top:1rem}summary{cursor:pointer;font-weight:650;min-height:2.75rem}button{font:inherit;font-weight:650;color:inherit;background:white;border:1px solid #76938c;border-radius:.55rem;padding:.6rem .9rem;min-height:44px;cursor:pointer}button:disabled{opacity:.5}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #df873b;outline-offset:2px}#error{color:#862e17}#status{margin-left:.5rem}#manual{width:100%;min-height:8rem} @media print{body{background:white}.result{background:white;color:black;border:1px solid}button,#status,details,#manual{display:none}}
+</style>
+<main><header>Built By Her · Module 7, Lesson 3</header>
+<h1>Margin and markup calculator</h1>
+<p>Try the lesson’s £18 cost and £30 price, or enter your own figures for one item. Use the same VAT basis for both.</p>
+<div class="fields"><label>Unit cost (£)<input id="cost" type="text" inputmode="decimal" value="18" aria-describedby="error"></label><label>Selling price (£)<input id="price" type="text" inputmode="decimal" value="30" aria-describedby="error"></label></div>
+<p role="status" id="error"></p>
+<section class="result" aria-live="polite" aria-atomic="true"><span>Amount left per item</span><strong class="amount" id="left"></strong><div class="metrics"><div>Margin<strong id="margin"></strong><small>Share of selling price</small></div><div>Markup<strong id="markup"></strong><small>Share of unit cost</small></div></div></section>
+<p id="note"></p><button id="copy">Copy result</button> <button id="print">Print result</button><span role="status" id="status"></span>
+<textarea id="manual" aria-label="Result to copy" readonly hidden></textarea>
+<details><summary>How the figures work</summary><p>Subtract the unit cost from the selling price. Divide the amount left by the selling price for margin, or by the unit cost for markup. Multiply by 100 for a percentage.</p><p>In the lesson, £30 − £18 leaves £12. That’s 40% of the price and 66.7% of the cost. Percentages are rounded to one decimal place where needed.</p></details>
+</main><script>
+const el = id => document.getElementById(id);
+const cash = pennies => (pennies / 100).toLocaleString('en-GB',{style:'currency',currency:'GBP'});
+const percent = (left,base) => base === 0 ? 'Undefined' : (100 * left / base).toLocaleString('en-GB',{maximumFractionDigits:1}) + '%';
+function pennies(value){
+  const raw = value.trim();
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw)) return null;
+  const parts = raw.split('.');
+  const n = Number(parts[0])*100 + Number((parts[1] || '').padEnd(2,'0'));
+  return Number.isSafeInteger(n) && n <= 99999999999 ? n : null;
+}
+let summary = '';
+function update(){
+  const cost = pennies(el('cost').value), price = pennies(el('price').value);
+  const valid = cost !== null && price !== null;
+  el('cost').setAttribute('aria-invalid',String(cost === null));
+  el('price').setAttribute('aria-invalid',String(price === null));
+  el('error').textContent = valid ? '' : 'Enter a value from £0 to £999,999,999.99 using digits and up to two decimal places.';
+  const left = price - cost;
+  el('left').textContent = valid ? cash(left) : '—';
+  el('margin').textContent = valid ? percent(left,price) : '—';
+  el('markup').textContent = valid ? percent(left,cost) : '—';
+  let note = '';
+  if (valid){
+    if (price === 0) note += 'Margin is undefined when the selling price is zero. ';
+    if (cost === 0) note += 'Markup is undefined when the unit cost is zero. ';
+    note += left < 0 ? 'The selling price is below your stated unit cost.' : 'The amount left still has to cover any costs you left out, such as selling fees or overheads.';
+  }
+  el('note').textContent = note;
+  summary = valid ? ['Unit cost '+cash(cost),'Selling price '+cash(price),'Amount left per item '+cash(left),'Margin '+percent(left,price),'Markup '+percent(left,cost),note].join('\n') : '';
+  el('copy').disabled = el('print').disabled = !valid;
+  el('manual').hidden = true;
+  el('status').textContent = '';
+}
+document.querySelectorAll('input').forEach(input => input.addEventListener('input',update));
+el('copy').onclick = async () => {
+  try {await navigator.clipboard.writeText(summary); el('status').textContent = 'Copied.';}
+  catch {el('manual').hidden=false; el('manual').value=summary; el('manual').select(); el('status').textContent='Select and copy the result below.';}
+};
+el('print').onclick = () => window.print();
+update();
+</script></html>
